@@ -1,4 +1,4 @@
-import { Builder, generateConfig, IMainProcessOptions, resolveFilePathOnBase } from '@puresamari/spb-core';
+import { IMainProcessOptions } from '@puresamari/spb-core';
 import chalk from 'chalk';
 import { execSync } from 'child_process';
 import { Command } from 'commander';
@@ -8,7 +8,7 @@ import rimraf from 'rimraf';
 import { Subscription } from 'rxjs';
 import { first } from 'rxjs/operators';
 
-import { build, getProgressBar, printBuilder } from './utils';
+import { build, createBuilder, getProgressBar, printBuilder } from './utils';
 
 // const chalk = require('chalk');
 
@@ -21,8 +21,8 @@ export function make(program: Command) {
 
   heat
     .action(async () => {
-      const config = generateConfig(program.opts() as IMainProcessOptions);
-      const builder = new Builder(config, path.dirname(resolveFilePathOnBase((program.opts() as IMainProcessOptions).config)));
+      const builder = createBuilder(program.opts() as IMainProcessOptions);
+      const config = builder.options;
 
       if (config.clearOutputFolder !== false) {
         rimraf.sync(path.join(config.output, '*'));
