@@ -1,10 +1,10 @@
-import { Builder, generateConfig, IMainProcessOptions, resolveFilePathOnBase } from '@puresamari/spb-core';
+import { IMainProcessOptions } from '@puresamari/spb-core';
 import { execSync } from 'child_process';
 import { Command } from 'commander';
 import path from 'path';
 import rimraf from 'rimraf';
 
-import { build, getProgressBar, printBuilder } from './utils';
+import { build, createBuilder, getProgressBar, printBuilder } from './utils';
 
 export function make(program: Command) {
   const heat = new Command('build');
@@ -12,13 +12,13 @@ export function make(program: Command) {
   heat
     .action(async () => {
 
-      const config = generateConfig(program.opts() as IMainProcessOptions);
+      const builder = createBuilder(program.opts() as IMainProcessOptions);
+      const config = builder.options;
 
       if (config.clearOutputFolder !== false) {
         rimraf.sync(path.join(config.output, '*'));
       }
 
-      const builder = new Builder(config, path.dirname(resolveFilePathOnBase((program.opts() as IMainProcessOptions).config)));
       printBuilder(builder);
 
       await build(builder, getProgressBar(builder));

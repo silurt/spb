@@ -1,8 +1,9 @@
-import { Builder } from '@puresamari/spb-core';
+import { Builder, generateConfig, IMainProcessOptions, resolveFilePathOnBase } from '@puresamari/spb-core';
 import { CompielableType } from '@puresamari/spb-core/lib/builders/compilers';
 import { ExportType } from '@puresamari/spb-core/lib/builders/utils';
 import chalk from 'chalk';
 import { Bar, Presets } from 'cli-progress';
+import path from 'path';
 
 // TODO: Wow thats an ugly solution for getting the version number
 export const version: string = (() => {
@@ -48,6 +49,19 @@ export function chalkFile(file: string) {
   return `${chalkFileType(ending)}: ${chalk.blue.underline(file)}`;
 }
 
+export function createBuilder(options: IMainProcessOptions) {
+  const config = generateConfig(options);
+  const builder = new Builder(config, path.dirname(resolveFilePathOnBase(options.config)));
+
+  // Templates use URLs rooted at the output directory, including on nested pages.
+  const assetUrl = (file: string) =>
+    '/' + path.relative(config.output, file).split(path.sep).map(encodeURIComponent).join('/');
+  const context = builder.builderContext;
+  context.stylesheets = context.stylesheets.map(assetUrl);
+  context.scripts = context.scripts.map(assetUrl);
+  return builder;
+}
+
 export async function printBuilder(builder: Builder) {
   console.log(chalk`
 Input:
@@ -76,12 +90,9 @@ export async function build(builder: Builder, progressBar: Bar, file?: string) {
     return console.log(chalk`\n  ${chalkFile(file)}`);
   }
 
-  const outputs = [
-    ...builder.builderContext.stylesheets,
-    ...builder.builderContext.scripts,
-    ...builder.builderContext.html,
-    ...builder.builderContext.other,
-  ]; //.map(v => `${builder.options.output}/${path.relative(builder.options.output, v)}`);
+  const outputs = builder.Files
+    .map(source => builder.getExportPathOfFile(source))
+    .filter((output): output is string => output !== undefined);
 
   console.log(builder.options.output);
   console.log(chalk`
